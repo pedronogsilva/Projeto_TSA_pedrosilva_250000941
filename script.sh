@@ -11,7 +11,25 @@ break_ () { echo; read -r -p "Prima ENTER para voltar ao menu..."
 
 
 add_habits () {
-    echo "Coming soon"
+        # Menu for add more habits
+    echo; echo "---------------------------------"
+    read -r -p "Nome do hábito: " habit_name
+
+    # Verify if the habit name is valid, so check if not empty and don't save in the variable
+    if [[ -z "${habit_name// /}" ]]; then
+        echo "Nome do hábito inválido!"; return
+    fi
+
+    # Capitalize
+    habit_name="${habit_name,,}"; habit_name="${habit_name^}"
+
+    # Verify if 'habit_name' already exists, but don't print in terminal; the line it's THE SAME; ignore capitalize; The text it's literal
+    if grep -qxiF "$habit_name" "$file_habits"; then
+        echo "O hábito que pretende criar já existe."; return
+    fi
+
+    # Save the habit in file in a new line
+    echo "$habit_name" >> "$file_habits"; echo "Info: Hábito '$habit_name' adicionado com sucesso!"
 }
 
 
