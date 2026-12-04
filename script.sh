@@ -1,30 +1,41 @@
 #!/usr/bin/bash
 
-break_ () {
-    echo
-    read -r -p "Prima ENTER para voltar ao menu..."
+# Create a variable of the file the will be save tha data
+file_habits="habits.txt"; file_register="register.csv"
+
+start_files() { touch "$file_habits" "$file_register" 
 }
+
+break_ () { echo; read -r -p "Prima ENTER para voltar ao menu..."
+}
+
 
 add_habits () {
     echo "Coming soon"
 }
 
+
 mark_done () {
     echo "Coming soon"
 }
+
 
 see_streaks () {
     echo "Coming soon"
 }
 
+
 summary_week () {
     echo "Coming soon"
 }
+
 
 remove_habit () {
     echo "Coming soon"
 }
 
+
+# Main menu of the application
 main_menu () {
     clear
     echo "Gestor de Hábitos | $(date +"%d/%m/%Y  %H:%M")"
@@ -37,10 +48,17 @@ main_menu () {
     echo " 0) Sair"
 }
 
+
+# Call the function then will be create te files
+start_files
+
+# Cicle of the main menu tha application, this goes be the principal function
 while true; do
     main_menu
+    # Read the option selected by the user
     read -r -p "Escolha uma opção:" option
 
+    # Read the option by the user and call the right function to executed or exiting the application
     case "$option" in
         1) add_habits;   break_ ;;
         2) mark_done;    break_ ;;
