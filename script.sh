@@ -11,7 +11,7 @@ break_ () { echo; read -r -p "Prima ENTER para voltar ao menu..."
 
 
 add_habits () {
-        # Menu for add more habits
+    # Menu for add more habits
     echo; echo "---------------------------------"
     read -r -p "Nome do hábito: " habit_name
 
@@ -34,7 +34,43 @@ add_habits () {
 
 
 mark_done () {
-    echo "Coming soon"
+    # Menu for mark done habits
+    echo; echo "---------------------------------"
+
+    # Verify if the file has habits, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_habits" ]]; then
+        echo "Ainda não existem hábitos. Adicione um primeiro."; return
+    fi
+
+    # Show the habits with a number in front of each one
+    echo "Hábitos disponíveis:"
+    nl -w2 -s") " "$file_habits"
+    echo
+
+    read -r -p "Número do hábito: " choice
+
+    # Count how many habits exist
+    local total
+    total=$(wc -l < "$file_habits")
+
+    # Verify if the choice is a number and is inside the valid range
+    if [[ ! "$choice" =~ ^[0-9]+$ ]] || (( 10#$choice < 1 || 10#$choice > total )); then
+        echo "Opção inválida! Escolha um número entre 1 e $total."; return
+    fi
+
+    # Get the habit name from the chosen line and today's date
+    local habit_name today
+    habit_name=$(sed -n "$((10#$choice))p" "$file_habits")
+    today=$(date +%F)
+
+    # Verify if the habit is already marked today
+    if grep -qxF "$today;$habit_name" "$file_register"; then
+        echo "O hábito '$habit_name' já foi marcado hoje."; return
+    fi
+
+    # Save the register in a new line (date;habit)
+    echo "$today;$habit_name" >> "$file_register"
+    echo "Info: Hábito '$habit_name' marcado como feito hoje!"
 }
 
 
