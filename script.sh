@@ -75,7 +75,73 @@ mark_done () {
 
 
 see_streaks () {
-    echo "Coming soon"
+    echo; echo "---------------------------------"
+
+    # Verify if the file has habits, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_habits" ]]; then
+        echo "Ainda não existem hábitos. Adicione um primeiro."; return
+    fi
+
+    # Verify if the file has registers, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_register" ]]; then
+        echo "Ainda não existem registos. Marque um hábito primeiro."; return
+    fi
+
+    # Variables only exists inside this function (local), and save the date of today and yesterday
+    local habit dates current best run prev day check today yesterday
+    today=$(date +%F)
+    yesterday=$(date -d "yesterday" +%F)
+
+    # Print the title of the table, %-20s it's a column with 20 spaces align to the left
+    printf "%-20s %-12s %s\n" "Hábito" "Streak" "Melhor"
+    echo "---------------------------------"
+
+    # Read the file of habits, one habit per line, and save in the variable 'habit'
+    while IFS= read -r habit; do
+        # Remove the \r in the end of the name, it's only for files made in Windows
+        habit="${habit%$'\r'}"
+
+        # Get all the dates of this habit: awk split the line by ';', if the column 2 it's the same of the habit print the column 1 (the date), then sort and remove the repeated
+        dates=$(awk -F';' -v h="$habit" '$2 == h {print $1}' "$file_register" | sort -u)
+
+        # If today is not marked yet, the streak is still alive, so start from yesterday
+        current=0
+        if grep -qxF "$today" <<< "$dates"; then
+            check="$today"
+        else
+            check="$yesterday"
+        fi
+
+        # Go back day by day while the date exists in the register, and add 1 in each day
+        while grep -qxF "$check" <<< "$dates"; do
+            current=$((current + 1))
+            check=$(date -d "$check -1 day" +%F)
+        done
+
+        # ---- Best streak ----
+        # 'run' it's the streak in progress, 'best' it's the biggest streak found, 'prev' it's the date before
+        best=0; run=0; prev=""
+        while IFS= read -r day; do
+            # If the line is empty (habit without registers), skip to the next
+            [[ -z "$day" ]] && continue
+
+            # If this date is the day after the previous one, the streak continues, if not start again in 1
+            if [[ -n "$prev" && "$(date -d "$prev +1 day" +%F)" == "$day" ]]; then
+                run=$((run + 1))
+            else
+                run=1
+            fi
+
+            # If the streak in progress it's bigger than the best, update the best
+            (( run > best )) && best=$run
+            # Save this date to compare with the next one
+            prev="$day"
+        done <<< "$dates"
+
+        # Print the line of the table with the habit, the current streak and the best streak
+        printf "%-20s %-12s %s\n" "$habit" "$current dias" "$best dias"
+
+    done < "$file_habits"
 }
 
 
