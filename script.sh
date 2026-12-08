@@ -146,7 +146,58 @@ see_streaks () {
 
 
 summary_week () {
-    echo "Coming soon"
+    echo; echo "---------------------------------"
+
+    # Verify if the file has habits, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_habits" ]]; then
+        echo "Ainda não existem hábitos. Adicione um primeiro."; return
+    fi
+
+    # Verify if the file has registers, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_register" ]]; then
+        echo "Ainda não existem registos. Marque um hábito primeiro."; return
+    fi
+
+    # Variables only exists inside this function (local)
+    local habit dates i day total
+
+    # Print the title of the table, each day of the last 7 days (6 days ago until today)
+    printf "%-15s" "Hábito"
+    for i in 6 5 4 3 2 1 0; do
+        printf "%-4s" "$(date -d "$i days ago" +%d)"
+    done
+    echo "Total"
+    echo "---------------------------------"
+
+    # Read the file of habits, one habit per line, and save in the variable 'habit'
+    while IFS= read -r habit; do
+        # Remove the \r in the end of the name, it's only for files made in Windows
+        habit="${habit%$'\r'}"
+
+        # Get all the dates of this habit, sorted and without the repeated
+        dates=$(awk -F';' -v h="$habit" '$2 == h {print $1}' "$file_register" | sort -u)
+
+        # Print the name of the habit and start the counter of the week
+        total=0
+        printf "%-15s" "$habit"
+
+        # Go through the last 7 days, from the oldest until today
+        for i in 6 5 4 3 2 1 0; do
+            day=$(date -d "$i days ago" +%F)
+
+            # If the day exists in the dates of the habit print ✔ and add 1, if not print ✘
+            if grep -qxF "$day" <<< "$dates"; then
+                printf "✔   "
+                total=$((total + 1))
+            else
+                printf "✘   "
+            fi
+        done
+
+        # Print the total of days done in the week
+        echo "$total/7"
+
+    done < "$file_habits"
 }
 
 
