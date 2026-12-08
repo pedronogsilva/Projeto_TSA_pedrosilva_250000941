@@ -202,7 +202,47 @@ summary_week () {
 
 
 remove_habit () {
-    echo "Coming soon"
+    echo; echo "---------------------------------"
+
+    # Verify if the file has habits, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_habits" ]]; then
+        echo "Ainda não existem hábitos para remover."; return
+    fi
+
+    # Variables only exists inside this function (local)
+    local choice total habit_name confirm
+
+    # Show the habits with a number in front of each one
+    echo "Hábitos disponíveis:"
+    nl -w2 -s") " "$file_habits"
+    echo
+
+    read -r -p "Número do hábito a remover: " choice
+
+    # Count how many habits exist
+    total=$(wc -l < "$file_habits")
+
+    # Verify if the choice is a number and is inside the valid range
+    if [[ ! "$choice" =~ ^[0-9]+$ ]] || (( 10#$choice < 1 || 10#$choice > total )); then
+        echo "Opção inválida! Escolha um número entre 1 e $total."; return
+    fi
+
+    # Get the habit name from the chosen line
+    habit_name=$(sed -n "$((10#$choice))p" "$file_habits")
+
+    # Ask for confirmation, ${confirm,,} put the answer in lowercase so 'S' and 's' both work
+    read -r -p "Tem a certeza que quer remover '$habit_name' e os seus registos? (s/n): " confirm
+    if [[ "${confirm,,}" != "s" ]]; then
+        echo "Remoção cancelada."; return
+    fi
+
+    # Delete the line of the habit from the file of habits
+    sed -i "$((10#$choice))d" "$file_habits"
+
+    # Keep in the register only the lines where the column 2 is NOT the habit, save in a temporary file and then replace the original
+    awk -F';' -v h="$habit_name" '$2 != h' "$file_register" > "$file_register.tmp" && mv "$file_register.tmp" "$file_register"
+
+    echo "Info: Hábito '$habit_name' removido com sucesso!"
 }
 
 
