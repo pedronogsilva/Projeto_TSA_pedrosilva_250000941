@@ -1,0 +1,5 @@
+{
+  "name": "Gestor de Habitos",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y cron && chmod +x *.sh && (echo \"*/5 * * * * $(pwd)/alerts.sh 5\" | crontab -)",
+  "postStartCommand": "sudo service cron start"
+}
