@@ -1,9 +1,9 @@
 #!/usr/bin/bash
 
 # Create a variable of the file the will be save tha data
-file_habits="habits.txt"; file_register="register.csv"
+file_habits="habits.txt"; file_register="register.csv"; file_alerts="alerts.txt"
 
-start_files() { touch "$file_habits" "$file_register" 
+start_files() { touch "$file_habits" "$file_register" "$file_alerts"
 }
 
 break_ () { echo; read -r -p "Prima ENTER para voltar ao menu..."
@@ -63,13 +63,13 @@ mark_done () {
     habit_name=$(sed -n "$((10#$choice))p" "$file_habits")
     today=$(date +%F)
 
-    # Verify if the habit is already marked today
-    if grep -qxF "$today;$habit_name" "$file_register"; then
+    # Verify if the habit is already marked today, awk compare the column 1 (date) and the column 2 (habit)
+    if awk -F';' -v d="$today" -v h="$habit_name" '$1 == d && $2 == h {found=1} END {exit !found}' "$file_register"; then
         echo "O hábito '$habit_name' já foi marcado hoje."; return
     fi
 
-    # Save the register in a new line (date;habit)
-    echo "$today;$habit_name" >> "$file_register"
+    # Save the register in a new line (date;habit;hour)
+    echo "$today;$habit_name;$(date +%H:%M)" >> "$file_register"
     echo "Info: Hábito '$habit_name' marcado como feito hoje!"
 }
 
@@ -245,6 +245,19 @@ remove_habit () {
     echo "Info: Hábito '$habit_name' removido com sucesso!"
 }
 
+see_alerts () {
+    echo; echo "---------------------------------"
+
+    # Verify if the file has alerts, the ! it's a NOT, and -s verify if the file exists and is not empty
+    if [[ ! -s "$file_alerts" ]]; then
+        echo "Não existem alertas."; return
+    fi
+
+    echo "Hábitos com alerta:"
+
+    # grep -o show only the text between the ' ' (the name of the habit), tr -d remove the ', sort -u order and remove the repeated
+    grep -o "'[^']*'" "$file_alerts" | tr -d "'" | sort -u
+}
 
 # Main menu of the application
 main_menu () {
@@ -256,6 +269,7 @@ main_menu () {
     echo " 3) Ver streaks"
     echo " 4) Resumo da semana"
     echo " 5) Remover hábito"
+    echo " 6) Ver alertas"
     echo " 0) Sair"
 }
 
@@ -276,6 +290,7 @@ while true; do
         3) see_streaks;  break_ ;;
         4) summary_week; break_ ;;
         5) remove_habit; break_ ;;
+        6) see_alerts; break_ ;;
         0) echo "Exiting..." && exit 0 ;;
         *) echo "Invalid Option! Try a number between 0 and 5."; break_ ;;
     esac
